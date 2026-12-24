@@ -1,0 +1,12 @@
+# Conta Baseus e senhas: nunca vão para o repositório
+.env
+.env.*
+!.env.example
+
+# Dados do sistema (sessão da nuvem, gravações, rostos)
+data/
+
+# Gerados
+__pycache__/
+*.pyc
+*.exe

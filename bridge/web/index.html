@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1C2226">
+  <meta name="color-scheme" content="dark">
+  <title>Câmeras</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="fov-wide" viewBox="0 0 32 20"><circle cx="3" cy="10" r="2.2" fill="currentColor"/><path d="M5 10 L31 1 M5 10 L31 19" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M27 2.5 Q31 10 27 17.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="fov-zoom" viewBox="0 0 32 20"><circle cx="3" cy="10" r="2.2" fill="currentColor"/><path d="M5 10 L31 7 M5 10 L31 13" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M30 7 Q31.4 10 30 13" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="fov-both" viewBox="0 0 32 20"><rect x="1.5" y="4.5" width="13" height="11" rx="1.8" stroke="currentColor" stroke-width="1.6" fill="none"/><rect x="17.5" y="4.5" width="13" height="11" rx="1.8" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M4.5 12.5l3-3.5 2.5 2.5M20.5 12.5l4-4.5 3 3" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 16v-4M12 16V8M16 16v-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-face" viewBox="0 0 24 24"><path d="M4 8.5V5.5A1.5 1.5 0 015.5 4h3M15.5 4h3A1.5 1.5 0 0120 5.5v3M20 15.5v3a1.5 1.5 0 01-1.5 1.5h-3M8.5 20h-3A1.5 1.5 0 014 18.5v-3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="9.5" cy="10.5" r="1.3" fill="currentColor"/><circle cx="14.5" cy="10.5" r="1.3" fill="currentColor"/><path d="M9 14.8c1.7 1.3 4.3 1.3 6 0" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2" fill="none"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l4 6M21 9l-4 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 8-12h-6z" fill="currentColor"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1" fill="currentColor"/><rect x="13" y="4" width="8" height="7" rx="1" fill="currentColor"/><rect x="3" y="13" width="8" height="7" rx="1" fill="currentColor"/><rect x="13" y="13" width="8" height="7" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-float" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M18 14v6H4V6h6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-events" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
+  </svg>
+
+  <header class="bar">
+    <a class="brand" href="#/">Câmeras</a>
+    <nav class="nav" id="nav" aria-label="Câmeras"></nav>
+    <span class="link-state" id="link-state"></span>
+    <a class="account-link" id="account-link" href="#/conta" aria-label="Conta"><svg aria-hidden="true"><use href="#i-user"/></svg><span>Conta</span></a>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <template id="tpl-home">
+    <section class="home">
+      <div class="tiles" id="tiles"></div>
+      <section class="recent">
+        <div class="section-head"><h2>Movimento recente</h2><a class="more-link" href="#/eventos">Todos os eventos</a></div>
+        <div class="event-list wide" id="recent"></div>
+      </section>
+      <details class="players" id="players">
+        <summary>Links para o VLC e outros players</summary>
+        <p class="hint">No VLC: Mídia, Abrir fluxo de rede, cole o link.</p>
+        <div class="links" id="links"></div>
+      </details>
+      <p class="hint" id="home-hint"></p>
+    </section>
+  </template>
+
+  <template id="tpl-tile">
+    <article class="tile">
+      <a class="tile-link"><img alt="" loading="lazy"><span class="tile-motion"></span><span class="tile-name"></span></a>
+      <div class="tile-foot">
+        <span class="tile-meta"></span>
+        <span class="tile-lenses"></span>
+      </div>
+    </article>
+  </template>
+
+  <template id="tpl-live">
+    <section class="live">
+      <div class="stage">
+        <div class="screens" id="screens">
+        <div class="screen" id="screen">
+          <video id="video" autoplay playsinline muted></video>
+          <div class="zones" id="zones" hidden></div>
+          <a class="back" href="#/" aria-label="Voltar para o início" title="Voltar (Esc)"><svg><use href="#i-back"/></svg></a>
+          <div class="chips"><span class="state" id="state">Conectando</span><span class="lens-tag" hidden></span><span class="rec-chip" id="rec-chip" hidden></span></div>
+          <button type="button" class="zoom-chip" id="zoom-chip" title="Voltar ao tamanho normal (0)" hidden></button>
+          <h1 class="cam-name" id="cam-name"></h1>
+          <div class="veil" id="veil" hidden><p></p><button type="button" class="ghost retry" hidden>Tentar de novo</button></div>
+        </div>
+        <div class="screen pane-b" id="screen-b" hidden>
+          <video autoplay playsinline muted></video>
+          <div class="chips"><span class="state">Conectando</span><span class="lens-tag"></span></div>
+          <button type="button" class="zoom-chip" title="Voltar ao tamanho normal" hidden></button>
+          <div class="veil" hidden><p></p><button type="button" class="ghost retry" hidden>Tentar de novo</button></div>
+        </div>
+        </div>
+        <div class="deck">
+          <div class="lenses" id="lenses" role="radiogroup" aria-label="Lente"></div>
+          <div class="tools">
+            <button type="button" class="tool" id="sound" aria-pressed="false" title="Som (M)"><svg><use href="#i-sound-off"/></svg><span>Som</span></button>
+            <button type="button" class="tool" id="photo" title="Salvar foto (S)"><svg><use href="#i-photo"/></svg><span>Foto</span></button>
+            <button type="button" class="tool rec" id="rec" aria-pressed="false" title="Gravar vídeo (R)"><svg><use href="#i-rec"/></svg><span>Gravar</span></button>
+            <button type="button" class="tool" id="float" title="Janela flutuante (P)"><svg><use href="#i-float"/></svg><span>Flutuar</span></button>
+            <button type="button" class="tool" id="full" title="Tela cheia (F)"><svg><use href="#i-full"/></svg><span>Tela cheia</span></button>
+          </div>
+        </div>
+        <div class="zone-bar" id="zone-bar" hidden>
+          <p id="zone-hint">Arraste sobre o vídeo para desenhar uma zona (até 4). A câmera só avisa de movimento dentro das zonas. Sem nenhuma, ela vigia a imagem inteira.</p>
+          <div class="zone-actions">
+            <button type="button" class="ghost small" id="zone-clear">Apagar todas</button>
+            <button type="button" class="ghost small" id="zone-cancel">Cancelar</button>
+            <button type="button" class="primary small" id="zone-save">Salvar zonas</button>
+          </div>
+        </div>
+        <p class="hint keys">Role o mouse sobre o vídeo para dar zoom e arraste para mover. Duplo clique volta ao normal.</p>
+      </div>
+
+      <aside class="panel">
+        <div id="battery" hidden></div>
+        <div class="vitals" id="vitals"></div>
+
+        <div class="actions">
+          <div class="talk-box">
+            <button type="button" class="talk" id="talk" aria-pressed="false" title="Falar pela câmera (T)">
+              <svg><use href="#i-mic"/></svg><span id="talk-label">Falar pela câmera</span>
+              <span class="talk-level" aria-hidden="true"><span id="talk-level"></span></span>
+            </button>
+            <p class="talk-hint" id="talk-hint">Toque para falar e toque de novo para parar, ou segure enquanto fala.</p>
+          </div>
+          <div class="light">
+            <button type="button" class="lamp" id="lamp" aria-pressed="false">
+              <svg><use href="#i-bolt"/></svg><span id="lamp-label">Acender holofote</span>
+            </button>
+            <label class="slider">
+              <span>Brilho <output id="bri-out"></output></span>
+              <input type="range" id="bri" min="1" max="100" step="1">
+            </label>
+          </div>
+          <button type="button" class="siren" id="siren">
+            <span class="fill"></span><span class="siren-label" id="siren-label">Segure para tocar a sirene</span>
+          </button>
+        </div>
+
+        <details class="settings-box" id="settings-box">
+          <summary>Configurações da câmera</summary>
+          <div class="settings" id="settings"></div>
+        </details>
+
+        <div class="events">
+          <h2>Movimento detectado</h2>
+          <div class="event-list" id="events"></div>
+        </div>
+      </aside>
+    </section>
+  </template>
+
+  <template id="tpl-events">
+    <section class="history">
+      <div class="history-main">
+        <div class="history-head">
+          <h1>Eventos</h1>
+          <div class="picks" id="ev-filter" role="group" aria-label="Filtrar por câmera"></div>
+        </div>
+        <div class="history-tools">
+          <div class="picks" id="ev-type" role="group" aria-label="Filtrar por tipo"></div>
+          <div class="picks" id="ev-person" role="group" aria-label="Filtrar por pessoa" hidden></div>
+          <div class="day-jump">
+            <label for="ev-day">Ir para o dia</label>
+            <input type="date" id="ev-day">
+            <button type="button" class="ghost small" id="ev-today" hidden>Voltar para hoje</button>
+          </div>
+        </div>
+        <div id="days"></div>
+        <button type="button" class="ghost" id="ev-more" hidden>Ver eventos mais antigos</button>
+      </div>
+      <aside class="station" id="station"></aside>
+    </section>
+  </template>
+
+  <template id="tpl-charts">
+    <section class="charts">
+      <div class="history-head">
+        <h1>Gráficos</h1>
+      </div>
+      <div class="chart-filters">
+        <div class="picks" id="ch-days" role="group" aria-label="Período"></div>
+        <div class="picks" id="ch-cams" role="group" aria-label="Câmera"></div>
+      </div>
+      <div class="charts-body" id="ch-body"></div>
+    </section>
+  </template>
+
+  <template id="tpl-faces">
+    <section class="faces">
+      <div class="history-head">
+        <h1>Rostos</h1>
+        <div class="faces-switch">
+          <span id="faces-switch-label">Reconhecer rostos</span>
+          <button type="button" class="switch" role="switch" id="faces-switch" aria-labelledby="faces-switch-label" aria-checked="false"></button>
+        </div>
+      </div>
+      <p class="faces-status" id="faces-status" aria-live="polite"></p>
+      <div id="faces-body"></div>
+      <datalist id="face-names"></datalist>
+      <footer class="faces-foot">
+        <p>O PC procura os rostos nos vídeos com pessoa que a HomeStation gravou. Rostos e nomes ficam só aqui, nos dados do Docker: nada vai para a nuvem.</p>
+        <button type="button" class="ghost small" id="faces-wipe">Apagar todos os rostos</button>
+      </footer>
+    </section>
+  </template>
+  <template id="tpl-person">
+    <section class="faces person">
+      <a class="back-link" href="#/rostos"><svg aria-hidden="true"><use href="#i-back"/></svg>Rostos</a>
+      <div class="person-head">
+        <img class="person-pic" id="person-pic" alt="">
+        <div class="person-main">
+          <h1 id="person-title"></h1>
+          <p class="face-meta" id="person-meta"></p>
+          <form class="face-form" id="person-name">
+            <input class="face-input" name="name" maxlength="40" list="face-names" autocomplete="off" aria-label="Nome" placeholder="Quem é?">
+            <button type="submit" class="primary small">Salvar nome</button>
+          </form>
+          <form class="face-form" id="person-merge" hidden>
+            <select class="face-input" name="into" aria-label="É a mesma pessoa que"></select>
+            <button type="submit" class="ghost small">Juntar</button>
+          </form>
+          <div class="person-actions">
+            <button type="button" class="ghost small" id="person-events">Ver os eventos</button>
+            <button type="button" class="ghost small" id="person-delete">Apagar esta pessoa</button>
+          </div>
+        </div>
+      </div>
+      <h2>Rostos encontrados <span id="person-count"></span></h2>
+      <p class="hint">Toque num rosto para ver o vídeo. Se algum não for desta pessoa, use “Não é”: os rostos daquele vídeo viram uma pessoa à parte.</p>
+      <div class="shots" id="person-faces"></div>
+      <datalist id="face-names"></datalist>
+    </section>
+  </template>
+  <template id="tpl-account">
+    <section class="account">
+      <div class="history-head">
+        <h1>Conta</h1>
+      </div>
+      <div id="acc-body"></div>
+    </section>
+  </template>
+
+  <template id="tpl-mosaic">
+    <section class="mosaic" id="mosaic">
+      <div class="mosaic-bar">
+        <div class="picks" id="picks" role="group" aria-label="Câmeras no mosaico"></div>
+        <div class="tools">
+          <button type="button" class="tool" id="m-full" title="Tela cheia (F)"><svg><use href="#i-full"/></svg><span>Tela cheia</span></button>
+        </div>
+      </div>
+      <div class="mosaic-grid" id="grid"></div>
+      <p class="hint keys">Duplo clique numa câmera para ampliar só ela. As teclas 1 a 4 fazem o mesmo.</p>
+    </section>
+  </template>
+
+  <template id="tpl-mtile">
+    <div class="mtile">
+      <video autoplay playsinline muted></video>
+      <span class="m-name"></span>
+      <span class="state">Conectando</span>
+      <div class="m-tools">
+        <button type="button" class="m-btn sound" aria-pressed="false" title="Som"><svg><use href="#i-sound-off"/></svg></button>
+        <button type="button" class="m-btn float" title="Janela flutuante"><svg><use href="#i-float"/></svg></button>
+        <a class="m-btn open" title="Abrir com controles"><svg><use href="#i-open"/></svg></a>
+      </div>
+      <div class="veil" hidden><p></p><button type="button" class="ghost retry" hidden>Tentar de novo</button></div>
+    </div>
+  </template>
+
+  <template id="tpl-mini">
+    <section class="mini mtile" id="mini">
+      <video autoplay playsinline muted></video>
+      <span class="m-name"></span>
+      <span class="state">Conectando</span>
+      <div class="m-tools">
+        <button type="button" class="m-btn sound" aria-pressed="false" title="Som (M)"><svg><use href="#i-sound-off"/></svg></button>
+        <button type="button" class="m-btn open" title="Abrir com controles"><svg><use href="#i-open"/></svg></button>
+      </div>
+      <div class="veil" hidden><p></p><button type="button" class="ghost retry" hidden>Tentar de novo</button></div>
+    </section>
+  </template>
+
+  <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-stage">
+      <img id="viewer-img" alt="">
+      <video id="viewer-video" controls playsinline preload="auto" hidden></video>
+      <video id="viewer-video-b" controls playsinline preload="auto" muted hidden></video>
+      <div class="viewer-status" id="viewer-status" role="status" hidden>
+        <p id="viewer-status-text"></p>
+        <progress id="viewer-progress" max="1" value="0" hidden></progress>
+        <button type="button" class="ghost" id="viewer-retry" hidden>Tentar de novo</button>
+      </div>
+      <div class="viewer-lenses" id="viewer-lenses" role="radiogroup" aria-label="Lente" hidden></div>
+    </div>
+    <div class="viewer-bar">
+      <div>
+        <p class="viewer-title" id="viewer-title"></p>
+        <span class="viewer-pos" id="viewer-pos"></span>
+      </div>
+      <div class="tools">
+        <button type="button" class="tool" id="viewer-newer" title="Mais recente (←)"><svg><use href="#i-back"/></svg><span>Mais recente</span></button>
+        <button type="button" class="tool" id="viewer-older" title="Mais antigo (→)"><span>Mais antigo</span><svg><use href="#i-next"/></svg></button>
+        <a class="tool" id="viewer-save" download><svg><use href="#i-photo"/></svg><span>Salvar foto</span></a>
+        <a class="tool" id="viewer-live"><svg><use href="#fov-wide"/></svg><span>Ver ao vivo</span></a>
+        <button type="button" class="tool" id="viewer-close" title="Fechar (Esc)"><svg><use href="#i-close"/></svg><span>Fechar</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

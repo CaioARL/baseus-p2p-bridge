@@ -1,0 +1,21 @@
+services:
+  baseus-p2p-bridge:
+    build: .
+    image: baseus-p2p-bridge:local
+    container_name: baseus-p2p-bridge
+    env_file: .env
+    restart: unless-stopped
+    ports:
+      - "8080:8080"       # app (navegador / celular)
+      - "8443:8443"       # app em https (microfone no celular)
+      - "8189:8189/udp"   # video do app (WebRTC)
+      - "8189:8189/tcp"   # video do app quando UDP nao passa
+      - "8554:8554"       # RTSP (VLC)
+      - "8888:8888"       # HLS
+    volumes:
+      - baseus-data:/data          # sessao da nuvem (evita logins repetidos)
+    tmpfs:
+      - /run/baseus:mode=700       # lista de cameras com as chaves P2P, so em memoria
+
+volumes:
+  baseus-data:
