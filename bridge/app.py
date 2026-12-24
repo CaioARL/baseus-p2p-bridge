@@ -104,7 +104,8 @@ def thumb_time(path: Path) -> int:
 MAX_THUMB = 2 * 1024 * 1024
 WHEP_UPSTREAM = f"http://127.0.0.1:{C.WEBRTC_PORT}"
 TELEMETRY_KEYS = ("battery", "wifi_signal", "charge_state", "temperature", "electricity")
-REFRESH_EVERY = 15 * 60
+REFRESH_EVERY = 5 * 60
+LIVE_FRESH = 30 * 60   # a HomeStation push beats the cloud list for this long
 USE_DAYS = 7          # days of battery use (from the cloud) behind the average
 HIGH_USE = 10         # the official app warns when a camera used more than this in a day
 NOT_SUPPORTED = "code=200001"   # the camera's answer to a setting it does not have
@@ -146,6 +147,8 @@ class App:
         self.last_relogin = 0.0
         self.control = ControlService(SimpleNamespace(data_dir=C.DATA_DIR), stations,
                                       list(self.cameras.values()), cloud=cloud)
+        self.live_at: dict[str, float] = {}   # sn -> when the HomeStation last pushed telemetry
+        self._watch_live(self.control)
         # The HomeStation takes AppControl messages like a camera. It is on
         # mains power, so it is never woken (no wake key).
         station = stations[0] if stations else None
@@ -269,6 +272,27 @@ class App:
         if self.http is not None:
             await self.http.close()
 
+    def _watch_live(self, control: ControlService) -> None:
+        """Note when the HomeStation pushes battery and the like (DeviceProperty).
+
+        Those pushes are what the official app shows; the cloud's device list
+        lags behind them, so the refresh below must not overwrite them."""
+        original = control._on_message
+
+        def on_message(body: dict) -> None:
+            original(body)
+            if body.get("method") != "DeviceNotify" or body.get("notifyId") != "DeviceProperty":
+                return
+            sn = (body.get("expands") or {}).get("sn") or ""
+            got = {k: v for k, v in (body.get("payload") or {}).items() if k in TELEMETRY_KEYS}
+            if sn and got:
+                self.live_at[sn] = time.time()
+                slug = next((c.slug for c in self.cameras.values() if c.camera_sn == sn), None)
+                if slug and got.get("battery") is not None:
+                    self._sample_battery()
+
+        control._on_message = on_message
+
     async def _refresh_loop(self) -> None:
         """Battery, signal, temperature and storage change slowly; re-read them from the cloud."""
         while True:
@@ -281,6 +305,8 @@ class App:
             self._note_session("active")
             for cam in cameras:
                 if cam.slug in self.cameras:
+                    if time.time() - self.live_at.get(cam.camera_sn, 0) < LIVE_FRESH:
+                        continue   # the HomeStation's own value is newer than the cloud's
                     state = self.control.device_state(self.cameras[cam.slug])
                     state.update({k: v for k, v in (cam.info or {}).items() if k in TELEMETRY_KEYS})
             self._sample_battery()
