@@ -37,6 +37,30 @@ const prefs = {
   },
 };
 
+/* ---------- appearance: automatic, light or dark ---------- */
+
+const THEMES = [["auto", "Automático"], ["light", "Claro"], ["dark", "Escuro"]];
+const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+let hostDark = null;
+function pageIsDark() {
+  const t = prefs.get("theme", "auto");
+  return document.body.classList.contains("dark-page") || t === "dark" || (t === "auto" && darkQuery.matches);
+}
+/* The desktop app paints its title bar to match the page. */
+function syncHostTheme() {
+  if (!host) return;
+  const dark = pageIsDark();
+  if (dark !== hostDark) { hostDark = dark; host.postMessage({ type: "theme", dark }); }
+}
+function applyTheme() {
+  const t = prefs.get("theme", "auto");
+  if (t === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  syncHostTheme();
+}
+darkQuery.addEventListener("change", syncHostTheme);
+applyTheme();
+
 /* ---------- helpers ---------- */
 
 async function api(url, options = {}) {
@@ -1537,6 +1561,19 @@ function showAccount() {
   document.title = "Conta";
   view.replaceChildren(tpl("tpl-account"));
   const body = $("#acc-body");
+  const themeBox = $("#theme-choice");
+  const renderTheme = () => {
+    const now = prefs.get("theme", "auto");
+    themeBox.replaceChildren(...THEMES.map(([value, label]) => {
+      const b = el("button", "", label);
+      b.type = "button";
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(value === now));
+      b.onclick = () => { prefs.set("theme", value); applyTheme(); renderTheme(); };
+      return b;
+    }));
+  };
+  renderTheme();
   let info = null;
   let busy = false;
 
@@ -2086,6 +2123,8 @@ function route() {
   const h = location.hash;
   let m;
   document.body.classList.toggle("mini-mode", h.startsWith("#/mini/"));
+  document.body.classList.toggle("dark-page", /^#\/(cam|mini)\/|^#\/mosaico$/.test(h));
+  syncHostTheme();
   if ((m = h.match(/^#\/cam\/([^/]+)(\/zoom|\/lado-a-lado)?$/)) && camera(decodeURIComponent(m[1]))) {
     page = showLive(decodeURIComponent(m[1]), m[2] === "/zoom" ? 1 : m[2] ? BOTH : 0);
   } else if (h === "#/mosaico") {
@@ -2114,15 +2153,13 @@ function renderNav() {
   const nav = $("#nav");
   if (!data) return;
   const h = location.hash;
+  // The cameras are reached from Início, as in the phone app.
+  const home = h === "" || h === "#/" || h === "#/mosaico" || h.startsWith("#/cam/");
   const items = [
-    { href: "#/mosaico", label: "Todas ao vivo", icon: "i-grid", active: h === "#/mosaico" },
+    { href: "#/", label: "Início", icon: "i-home", active: home },
     { href: "#/eventos", label: "Eventos", icon: "i-events", active: h === "#/eventos" },
     { href: "#/rostos", label: "Rostos", icon: "i-face", active: h.startsWith("#/rostos") },
     { href: "#/graficos", label: "Gráficos", icon: "i-chart", active: h === "#/graficos" },
-    ...data.cameras.map((c) => {
-      const href = `#/cam/${encodeURIComponent(c.slug)}`;
-      return { href, label: c.name, active: h === href || h === `${href}/zoom` };
-    }),
   ];
   const accLink = $("#account-link");
   if (h === "#/conta") accLink.setAttribute("aria-current", "page");
@@ -2132,7 +2169,9 @@ function renderNav() {
     a.href = it.href;
     if (it.active) a.setAttribute("aria-current", "page");
     if (it.icon) a.innerHTML = `<svg aria-hidden="true"><use href="#${it.icon}"/></svg>`;
-    a.append(it.label);
+    const label = document.createElement("span");
+    label.textContent = it.label;
+    a.append(label);
     return a;
   }));
 }
@@ -2167,6 +2206,9 @@ function showHome() {
 function renderHome() {
   const tiles = $("#tiles");
   if (!tiles) return;
+  const n = data.cameras.length;
+  const sub = $("#home-sub");
+  if (sub) sub.textContent = `${n} ${n === 1 ? "câmera" : "câmeras"}${data.station ? " e a HomeStation" : ""}`;
   tiles.replaceChildren(...data.cameras.map((cam) => {
     const tile = tpl("tpl-tile").firstElementChild;
     const link = $(".tile-link", tile);

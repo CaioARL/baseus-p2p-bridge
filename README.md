@@ -70,10 +70,17 @@ No PC, abra o app **Câmeras** (veja *App do Windows* abaixo) ou
 **http://127.0.0.1:8080** no navegador. No celular ou em outro aparelho da
 casa, use o IP do PC, por exemplo **http://192.168.0.10:8080**.
 
+O visual segue o do app Baseus: o início (*Minha casa*) mostra cada câmera
+num cartão com a última imagem; no celular, as seções ficam numa barra
+embaixo (Início, Eventos, Rostos, Gráficos). O ao vivo fica sempre escuro.
+
+- **Aparência:** em *Conta*, escolha Automático (segue o tema claro ou escuro
+  do Windows ou do celular), Claro ou Escuro. O app do Windows pinta a barra
+  de título junto.
 - **Ao vivo com som:** toque numa câmera. O vídeo leva de 5 a 15 segundos para
   aparecer. No navegador o som começa desligado (regra dos navegadores); toque
   em **Som**. O app lembra a sua escolha.
-- **Todas ao vivo:** todas as visões (cada câmera, em cada lente) lado a
+- **Todas ao vivo** (botão *Ver todas ao vivo* no início): todas as visões (cada câmera, em cada lente) lado a
   lado. Escolha quais aparecem no topo. Clique duas vezes numa para ampliar,
   ou use as teclas 1 a 4. O som fica em uma de cada vez.
 - **Aberta, Zoom e Lado a lado:** troca a lente da câmera ou mostra as duas

@@ -206,18 +206,38 @@ namespace Cameras
         [DllImport("dwmapi.dll")]
         static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
-        // Dark title bar in the app's own graphite (Windows 11; ignored elsewhere).
+        // Title bar in the page's own colors, light or dark as Windows is set
+        // (Windows 11; ignored elsewhere).
         public static void DarkTitleBar(IntPtr hwnd)
         {
-            int on = 1;
+            int on = IsDark ? 1 : 0;
             DwmSetWindowAttribute(hwnd, 20, ref on, 4);          // DWMWA_USE_IMMERSIVE_DARK_MODE
-            int caption = 0x0026221C;                             // #1C2226 as COLORREF (0x00BBGGRR)
+            int caption = ColorRef(Iron);
             DwmSetWindowAttribute(hwnd, 35, ref caption, 4);      // DWMWA_CAPTION_COLOR
-            int text = 0x00F0EEE9;                                // #E9EEF0
+            int text = ColorRef(Ink);
             DwmSetWindowAttribute(hwnd, 36, ref text, 4);         // DWMWA_TEXT_COLOR
         }
 
-        public static readonly Color Iron = Color.FromArgb(0x1C, 0x22, 0x26);
+        static int ColorRef(Color c) { return c.R | (c.G << 8) | (c.B << 16); }
+
+        // Windows' "app mode" (AppsUseLightTheme = 0 means dark) until the page
+        // says which it shows (Conta, Aparência; live pages are always dark).
+        public static bool IsDark = ReadDark();
+        static bool ReadDark()
+        {
+            try
+            {
+                object v = Microsoft.Win32.Registry.GetValue(
+                    @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+                    "AppsUseLightTheme", 1);
+                return v is int && (int)v == 0;
+            }
+            catch (Exception) { return false; }
+        }
+
+        // The page's background and text (style.css: --bg and --ink).
+        public static Color Iron { get { return IsDark ? Color.FromArgb(0x12, 0x13, 0x16) : Color.FromArgb(0xF2, 0xF3, 0xF5); } }
+        public static Color Ink { get { return IsDark ? Color.FromArgb(0xEC, 0xEE, 0xF1) : Color.FromArgb(0x1A, 0x1C, 0x1F); } }
     }
 
     // ---------------------------------------------------------------- main window
@@ -267,8 +287,8 @@ namespace Cameras
 
             menu = new ContextMenuStrip();
             menu.Renderer = new ToolStripProfessionalRenderer(new DarkColors());
-            menu.ForeColor = Color.FromArgb(0xE9, 0xEE, 0xF0);
-            menu.BackColor = Program.Iron;
+            menu.ForeColor = Color.FromArgb(0xE9, 0xEE, 0xF0);   // the tray menu stays dark (DarkColors)
+            menu.BackColor = Color.FromArgb(0x1C, 0x22, 0x26);
             ToolStripMenuItem open = Item("Abrir câmeras", () => ShowFromTray(null));
             open.Font = new Font(open.Font, FontStyle.Bold);
             menu.Items.Add(open);
@@ -533,6 +553,16 @@ namespace Cameras
             }
         }
 
+        // The page went light or dark: the title bar and the window follow it.
+        void ApplyTheme(bool dark)
+        {
+            if (Program.IsDark == dark) return;
+            Program.IsDark = dark;
+            BackColor = Program.Iron;
+            web.DefaultBackgroundColor = Program.Iron;
+            Program.DarkTitleBar(Handle);
+        }
+
         public void HandleMessage(string json)
         {
             Dictionary<string, object> msg;
@@ -555,6 +585,10 @@ namespace Cameras
                     break;
                 case "retry":
                     StartBackend();
+                    break;
+                case "theme":
+                    object dark;
+                    if (msg.TryGetValue("dark", out dark) && dark is bool) ApplyTheme((bool)dark);
                     break;
             }
         }
@@ -721,7 +755,7 @@ namespace Cameras
                 CameraInfo cam = c;
                 string label = cam.Name + (cam.Battery.HasValue ? "  (" + cam.Battery.Value + "%)" : "");
                 ToolStripMenuItem sub = new ToolStripMenuItem(label);
-                sub.DropDown.BackColor = Program.Iron;
+                sub.DropDown.BackColor = Color.FromArgb(0x1C, 0x22, 0x26);
                 sub.DropDown.ForeColor = menu.ForeColor;
                 sub.DropDownItems.Add(Item("Ver ao vivo", () => ShowFromTray("#/cam/" + Uri.EscapeDataString(cam.Slug))));
                 foreach (string[] lens in cam.Lenses)
