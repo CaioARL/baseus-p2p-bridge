@@ -28,7 +28,7 @@ WEBRTC_ICE_PORT = int(os.environ.get("WEBRTC_ICE_PORT", "8189"))
 AUDIO = os.environ.get("AUDIO", "1") not in ("0", "false", "no")
 # streamType sent to the HomeStation: 1 was verified on this setup (2560x1440).
 STREAM_TYPE = 0 if os.environ.get("STREAM_QUALITY", "sd").lower() == "hd" else 1
-CLOSE_AFTER = os.environ.get("CLOSE_AFTER", "20s")
+CLOSE_AFTER = os.environ.get("CLOSE_AFTER", "10s")  # seconds a camera stays awake after the last viewer
 # Lenses to publish: 0 = wide (<camera>), 1 = zoom (<camera>-zoom). DUAL_LENS=0 for single-lens cameras.
 LENSES = (0, 1) if os.environ.get("DUAL_LENS", "1") not in ("0", "false", "no") else (0,)
 STALL_SECONDS = float(os.environ.get("STALL_SECONDS", "15"))

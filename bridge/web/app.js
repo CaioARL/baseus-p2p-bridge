@@ -14,7 +14,8 @@ const SIREN_HOLD_MS = 1200;
 const TALK_HOLD_MS = 450;            // pressed longer than this: talk while held, release stops
 const TALK_MAX_MS = 10 * 60 * 1000;  // the server closes a forgotten microphone too
 const POLL_MS = 15000;
-const HIDDEN_GRACE_MS = 45000; // a hidden page keeps its video this long (tab drags, quick switches)
+const HIDDEN_GRACE_MS = 15000; // a hidden page keeps its video this long (tab drags, quick switches)
+const IDLE_MS = 5 * 60 * 1000; // live video nobody touches for this long pauses, so the cameras sleep
 const STALL_MS = 12000;        // no new frame for this long: reconnect
 const FIRST_FRAME_MS = 45000;  // waking a camera takes 5 to 15 s; give up after this
 const MAX_FAILURES = 4;
@@ -376,6 +377,8 @@ class Peer {
 
 const feeds = new Set();
 let suspended = false; // page hidden for longer than HIDDEN_GRACE_MS
+let idle = false;      // nobody used the page for IDLE_MS: video paused until they do
+const talkers = new Set(); // talk sessions in progress (they keep the video on)
 
 class Feed {
   constructor(root, path, opts = {}) {
@@ -395,7 +398,12 @@ class Feed {
     this.retryTimer = null;
     this.stopped = false;
     this.video.addEventListener("playing", () => this.markLive());
-    if (this.retryBtn) this.retryBtn.onclick = () => { this.failures = 0; this.connect(); };
+    if (this.retryBtn) this.retryBtn.onclick = () => {
+      if (idle) { wakeFromIdle(); return; }
+      if (this.peer) return;
+      this.failures = 0;
+      this.connect();
+    };
     this.watchdog = setInterval(() => this.check(), 3000);
     feeds.add(this);
     this.connect();
@@ -416,6 +424,7 @@ class Feed {
     this.peer = null;
     this.live = false;
     if (this.stopped || suspended) return;
+    if (idle) { this.show("paused"); return; }
     const peer = this.peer = new Peer(this.path);
     this.startedAt = performance.now();
     this.lastFrames = -1;
@@ -481,17 +490,24 @@ class Feed {
     if (this.stateEl) {
       this.stateEl.classList.toggle("live-now", kind === "live");
       this.stateEl.classList.toggle("warn", kind === "reconnecting");
-      this.stateEl.textContent = { live: "Ao vivo", connecting: "Conectando", reconnecting: "Reconectando", error: "Parado" }[kind];
+      this.stateEl.textContent = { live: "Ao vivo", connecting: "Conectando", reconnecting: "Reconectando", error: "Parado", paused: "Pausado" }[kind];
     }
     // While reconnecting, keep the last frame on screen instead of covering it.
     const hasFrame = !!this.video.srcObject && this.video.videoWidth > 0;
-    const veilOn = kind === "error" || kind === "connecting" || (kind === "reconnecting" && !hasFrame);
+    const veilOn = kind === "error" || kind === "connecting" || kind === "paused" || (kind === "reconnecting" && !hasFrame);
     if (this.veil) {
       this.veil.hidden = !veilOn;
       this.veil.classList.toggle("error", kind === "error");
     }
-    if (this.veilText) this.veilText.textContent = kind === "error" ? text : (this.opts.wakeText || "Acordando a câmera. Leva de 5 a 15 segundos.");
-    if (this.retryBtn) this.retryBtn.hidden = kind !== "error";
+    if (this.veilText) {
+      this.veilText.textContent = kind === "error" ? text
+        : kind === "paused" ? "Pausado para a câmera voltar a dormir e poupar bateria."
+        : (this.opts.wakeText || "Acordando a câmera. Leva de 5 a 15 segundos.");
+    }
+    if (this.retryBtn) {
+      this.retryBtn.hidden = kind !== "error" && kind !== "paused";
+      this.retryBtn.textContent = kind === "paused" ? "Continuar ao vivo" : "Tentar de novo";
+    }
     this.opts.onState?.(kind);
   }
 
@@ -503,6 +519,11 @@ class Feed {
 
   resume() {
     if (!this.stopped && !this.peer && this.kind !== "error") this.connect();
+  }
+
+  pause() {
+    this.suspend();
+    this.show("paused");
   }
 
   snapshot(width) {
@@ -640,6 +661,38 @@ document.addEventListener("visibilitychange", () => {
 document.addEventListener("leavepictureinpicture", () => { if (document.hidden) armHideTimer(); }, true);
 window.addEventListener("pagehide", () => feeds.forEach((f) => f.peer?.close()));
 
+/* Live video left open with nobody using the page (a window behind others,
+   a tablet on the wall) keeps the cameras awake and drains their batteries.
+   After IDLE_MS without a touch, click or key, the video pauses; the next
+   touch, click or key brings it back. Moving the mouse only keeps it going. */
+let idleTimer = null;
+function armIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(goIdle, IDLE_MS);
+}
+function goIdle() {
+  const busy = recording || talkers.size > 0 || document.pictureInPictureElement;
+  if (busy || ![...feeds].some((f) => f.peer)) { armIdle(); return; }
+  idle = true;
+  feeds.forEach((f) => f.pause());
+}
+function wakeFromIdle() {
+  armIdle();
+  if (!idle) return;
+  idle = false;
+  if (!suspended) feeds.forEach((f) => { f.failures = 0; f.resume(); });
+}
+let lastMove = 0;
+window.addEventListener("pointermove", () => {
+  const now = performance.now();
+  if (!idle && now - lastMove > 5000) { lastMove = now; armIdle(); }
+}, { passive: true });
+for (const type of ["pointerdown", "keydown", "wheel", "hashchange"]) {
+  window.addEventListener(type, wakeFromIdle, { capture: true, passive: true });
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) wakeFromIdle(); }, true);
+armIdle();
+
 /* ---------- talking through the camera ---------- */
 
 /* Microphone -> WebSocket (16 kHz PCM) -> the app -> the camera's speaker. */
@@ -655,6 +708,7 @@ class Talker {
 
   set(state, error = null) {
     this.state = state;
+    if (state === "idle") talkers.delete(this); else talkers.add(this);
     this.onState(state, error);
   }
 

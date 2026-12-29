@@ -1,6 +1,6 @@
 // Keeps the app shell available so the installed app opens instantly;
 // camera data and video always come from the network.
-const SHELL = "cameras-v13";
+const SHELL = "cameras-v14";
 const FILES = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {

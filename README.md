@@ -292,8 +292,13 @@ Exemplo com duas câmeras chamadas *Entrada* e *Corredor* no app Baseus:
 - **De outro aparelho da casa:** troque `127.0.0.1` pelo IP do PC, por exemplo
   `192.168.0.10`. As portas precisam estar liberadas (veja abaixo).
 - **Tempo de abertura:** o vídeo leva de 5 a 15 segundos para começar, porque a
-  câmera é acordada e conectada só quando alguém abre o link. Ela desliga 20
+  câmera é acordada e conectada só quando alguém abre o link. Ela desliga 10
   segundos depois que ninguém estiver assistindo, para poupar bateria.
+- **Pausa automática:** no app, o ao vivo pausa depois de 5 minutos sem
+  nenhum toque, clique ou tecla (por exemplo, a janela esquecida aberta atrás
+  de outras), e 15 segundos depois que a janela é minimizada ou a aba fica
+  escondida. Um toque em **Continuar ao vivo** volta. Gravando ou falando pela
+  câmera, não pausa.
 - **Nome dos links:** o nome de cada link vem do nome da câmera no app Baseus.
   Se você renomear a câmera no app, reinicie o sistema.
 
@@ -380,7 +385,7 @@ Copie `.env.example` para `.env` e preencha.
 | `AUDIO` | `1` (padrão) publica o som das câmeras. `0` publica só o vídeo |
 | `STREAM_QUALITY` | `sd` (padrão, testado: 2560x1440, 15 quadros/s) ou `hd` |
 | `DUAL_LENS` | `1` cria os links `-zoom`. Use `0` para câmeras de uma lente |
-| `CLOSE_AFTER` | Tempo até desligar a câmera sem ninguém assistindo (padrão `20s`) |
+| `CLOSE_AFTER` | Tempo até desligar a câmera sem ninguém assistindo (padrão `10s`) |
 | `HTTPS_HOSTS` | IP do PC na rede (separe vários por vírgula), para o certificado do endereço https |
 | `HTTPS_PORT` | Porta do app em https (padrão `8443`; `0` desliga) |
 
