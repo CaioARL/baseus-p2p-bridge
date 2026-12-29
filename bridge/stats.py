@@ -152,6 +152,52 @@ class BatteryLog:
             log.warning("historico de bateria: %s", err)
 
 
+class PowerLog:
+    """Battery, temperature and charge_state together, to see whether charging
+    stops when the camera gets hot. One point per camera on every change, and
+    at least every EVERY seconds while nothing changes."""
+
+    KEEP_DAYS = 30
+    EVERY = 15 * 60
+
+    def __init__(self, path: Path):
+        self.path = path
+        self.points: dict[str, list[list]] = {}   # slug -> [[ms, battery, temperature, charge_state]]
+
+    def load(self) -> None:
+        try:
+            raw = json.loads(self.path.read_text())
+        except (OSError, ValueError):
+            raw = {}
+        self.points = {str(slug): [p for p in pts if isinstance(p, list) and len(p) == 4]
+                       for slug, pts in (raw.items() if isinstance(raw, dict) else [])
+                       if isinstance(pts, list)}
+
+    @staticmethod
+    def _num(value):
+        return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+    def add(self, slug: str, battery, temperature, charge_state, at_ms: int | None = None) -> bool:
+        row = [self._num(battery), self._num(temperature), self._num(charge_state)]
+        if row == [None, None, None]:
+            return False
+        at_ms = at_ms or int(time.time() * 1000)
+        pts = self.points.setdefault(slug, [])
+        if pts and pts[-1][1:] == row and at_ms - pts[-1][0] < self.EVERY * 1000:
+            return False
+        pts.append([at_ms, *row])
+        cutoff = at_ms - self.KEEP_DAYS * 86400 * 1000
+        self.points[slug] = [p for p in pts if p[0] >= cutoff]
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.path.with_name(f".{self.path.name}")
+            tmp.write_text(json.dumps(self.points, separators=(",", ":")))
+            tmp.replace(self.path)
+        except OSError as err:
+            log.warning("historico de energia: %s", err)
+        return True
+
+
 # --- battery details for the camera page -------------------------------------
 # What the camera reports is only its level, its temperature and charge_state.
 # charge_state is a bit field; the official app reads it like this

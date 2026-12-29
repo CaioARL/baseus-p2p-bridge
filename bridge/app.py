@@ -161,6 +161,7 @@ class App:
         self.history = EventStore(C.DATA_DIR / "events")
         self.battery_log = ST.BatteryLog(C.DATA_DIR / "battery.json")
         self.charge_log = ST.ChargeLog(C.DATA_DIR / "charge.json")
+        self.power_log = ST.PowerLog(C.DATA_DIR / "power.json")
         self.battery_use: dict[str, dict[str, int]] = {}   # "2026-12-24" -> {slug: percent}
         self.battery_use_error: str | None = None
         self.unsupported: set[tuple[str, str]] = set()     # (slug, control) the camera refused
@@ -197,6 +198,7 @@ class App:
         self.history.relink(self.slug_by_sn)
         self.battery_log.load()
         self.charge_log.load()
+        self.power_log.load()
         self.faces.load()
         self.face_wake = asyncio.Event()
         self.stats_lock = asyncio.Lock()
@@ -290,6 +292,8 @@ class App:
                 slug = next((c.slug for c in self.cameras.values() if c.camera_sn == sn), None)
                 if slug and got.get("battery") is not None:
                     self._sample_battery()
+                elif slug:
+                    self._sample_power(slug)
 
         control._on_message = on_message
 
@@ -336,6 +340,16 @@ class App:
             since = self.charge_log.since(slug) or 0
             self.battery_log.add(slug, self._battery(slug),
                                  force=changed or not self.battery_log.since(slug, since))
+            self._sample_power(slug)
+
+    def _sample_power(self, slug: str) -> None:
+        """Battery with temperature and charge_state, for the charging-vs-heat history."""
+        cam = self.cameras.get(slug)
+        if not cam:
+            return
+        state = {**(cam.info or {}), **self.control.device_state(cam)}
+        self.power_log.add(slug, telemetry(state).get("battery"),
+                           state.get("temperature"), state.get("charge_state"))
 
     def _tz(self):
         name = (self.station.info or {}).get("time_zone") if self.station else None
