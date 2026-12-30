@@ -2133,6 +2133,8 @@ function route() {
     page = showEvents();
   } else if (h === "#/graficos") {
     page = showCharts();
+  } else if (h === "#/seguranca") {
+    page = showSecurity();
   } else if (h === "#/conta") {
     page = showAccount();
   } else if (h === "#/rostos") {
@@ -2158,6 +2160,7 @@ function renderNav() {
   const items = [
     { href: "#/", label: "Início", icon: "i-home", active: home },
     { href: "#/eventos", label: "Eventos", icon: "i-events", active: h === "#/eventos" },
+    { href: "#/seguranca", label: "Segurança", icon: "i-shield", active: h === "#/seguranca" },
     { href: "#/rostos", label: "Rostos", icon: "i-face", active: h.startsWith("#/rostos") },
     { href: "#/graficos", label: "Gráficos", icon: "i-chart", active: h === "#/graficos" },
   ];
@@ -2203,107 +2206,230 @@ function showHome() {
   return { leave() {}, refresh: renderHome };
 }
 
-/* ---------- detection schedule ---------- */
+/* ---------- the security schedule on the home page ---------- */
 
-const SENS_LEVELS = [30, 40, 50, 60, 70, 80, 90, 100];
+// 0 = Sunday, as the app stores the days (bridge/security.py).
+const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const WEEKDAYS_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const WEEKDAYS_LETTER = ["D", "S", "T", "Q", "Q", "S", "S"];
+const MODE_NAMES = { 0: "Em casa", 1: "Fora de casa", 2: "Desarmado", 3: "Agendado" };
 
-function sensSelect(value, withOff) {
-  const s = el("select");
-  const opts = (withOff ? [0] : []).concat(SENS_LEVELS);
-  if (!opts.includes(value)) opts.push(value);
-  for (const v of opts.sort((a, b) => a - b)) {
-    const o = el("option", null, v === 0 ? "Desligada" : `Sensibilidade ${v}`);
-    o.value = v;
-    o.selected = v === value;
-    s.append(o);
-  }
-  return s;
-}
-
-function schedStatus(sc) {
-  if (!sc.on) return "Desligado: a detecção fica como está nos ajustes da câmera.";
-  const want = sc[sc.phase];
-  const now = want ? `detecção ligada, sensibilidade ${want}` : "detecção desligada";
-  const where = sc.phase === "inside" ? "Dentro do horário" : "Fora do horário";
-  if (sc.error) return `${where}. Ainda não aplicado: ${sc.error}. O PC tenta de novo em alguns minutos.`;
-  return `${where}: ${now}${sc.applied ? "" : " (aplicando…)"}. Muda às ${sc.next}.`;
+/* "Seg a Qua", "Seg, Qua e Sex", "Todos os dias". */
+function daysText(days) {
+  const d = [...days].sort((x, y) => x - y);
+  if (d.length === 7) return "Todos os dias";
+  if (d.length === 1) return WEEKDAYS[d[0]];
+  const run = d.every((v, i) => i === 0 || v === d[i - 1] + 1);
+  if (run && d.length > 2) return `${WEEKDAYS_SHORT[d[0]]} a ${WEEKDAYS_SHORT[d.at(-1)]}`;
+  const names = d.map((v) => WEEKDAYS_SHORT[v]);
+  return `${names.slice(0, -1).join(", ")} e ${names.at(-1)}`;
 }
 
 function renderSchedule() {
   const list = $("#sched-list");
   if (!list) return;
-  const keep = new Map([...list.children].map((r) => [r.dataset.slug, r]));
   list.replaceChildren(...data.cameras.map((cam) => {
-    const old = keep.get(cam.slug);
-    const sc = cam.schedule || { on: false, start: "18:00", end: "07:00", inside: 70, outside: 0 };
-    if (old && (old.dataset.dirty || old.contains(document.activeElement))) return old;
+    const sec = cam.security || { mode: null, rules: [] };
     const row = el("div", "sched-row");
-    row.dataset.slug = cam.slug;
-    const head = el("div", "sched-head");
-    const name = el("b", null, cam.name);
-    const sw = el("button", "switch");
-    sw.type = "button";
-    sw.setAttribute("role", "switch");
-    sw.setAttribute("aria-checked", String(!!sc.on));
-    sw.setAttribute("aria-label", `Usar horário na ${cam.name}`);
-    head.append(name, sw);
-
-    const form = el("div", "sched-form");
-    const start = el("input"); start.type = "time"; start.value = sc.start; start.required = true;
-    const end = el("input"); end.type = "time"; end.value = sc.end; end.required = true;
-    start.setAttribute("aria-label", "Início"); end.setAttribute("aria-label", "Fim");
-    const inside = sensSelect(sc.inside, false);
-    const outside = sensSelect(sc.outside, true);
-    inside.setAttribute("aria-label", "Dentro do horário"); outside.setAttribute("aria-label", "Fora do horário");
-    const l1 = el("div", "sched-line"); l1.append(el("span", null, "Das"), start, el("span", null, "às"), end, inside);
-    const l2 = el("div", "sched-line"); l2.append(el("span", null, "No resto do dia"), outside);
-    const save = el("button", "primary small", "Salvar horário");
-    save.type = "button";
-    save.hidden = true;
-    form.append(l1, l2);
-    const status = el("p", "note", schedStatus(sc));
-    row.append(head, form, status, save);
-    row.classList.toggle("off", !sc.on);
-
-    const dirty = () => { row.dataset.dirty = "1"; save.hidden = false; };
-    for (const i of [start, end, inside, outside]) i.addEventListener("input", dirty);
-    sw.onclick = () => {
-      const on = sw.getAttribute("aria-checked") !== "true";
-      sw.setAttribute("aria-checked", String(on));
-      row.classList.toggle("off", !on);
-      submit();
-    };
-    save.onclick = submit;
-    async function submit() {
-      const body = { on: sw.getAttribute("aria-checked") === "true", start: start.value, end: end.value,
-                     inside: +inside.value, outside: +outside.value };
-      row.classList.add("busy");
-      try {
-        const r = await api(`/api/cameras/${encodeURIComponent(cam.slug)}/schedule`, {
-          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-        cam.schedule = r.schedule;
-        delete row.dataset.dirty;
-        toast(body.on ? `Horário da ${cam.name} salvo` : `Horário da ${cam.name} desligado`);
-        renderSchedule();
-        setTimeout(refreshSchedule, 4000);
-      } catch (err) {
-        toast(err.message || "Não foi possível salvar", { bad: true });
-        row.classList.remove("busy");
-      }
+    const on = sec.mode === 3 && sec.rules.length;
+    row.classList.toggle("off", !on);
+    row.append(el("b", null, cam.name));
+    if (!on) {
+      row.append(el("p", "note", sec.mode in MODE_NAMES ? `Sem horários agora: modo ${MODE_NAMES[sec.mode]}.` : "Sem horários agora."));
+      return row;
     }
+    const dl = el("dl", "sched-days");
+    for (const r of sec.rules) dl.append(el("dt", null, daysText(r.days)), el("dd", null, `${r.start} às ${r.end}, ${MODE_NAMES[r.mode] || "armada"}`));
+    row.append(dl);
     return row;
   }));
 }
 
-async function refreshSchedule() {
-  try {
-    const fresh = await api("/api/cameras");
-    for (const c of fresh.cameras) {
-      const cam = data.cameras.find((x) => x.slug === c.slug);
-      if (cam) cam.schedule = c.schedule;
+/* ---------- security page (the app's Security tab) ---------- */
+
+const SEC_OPTIONS = [
+  ["notify", "Notificação no celular"],
+  ["siren", "Sirene da câmera"],
+  ["spotlight", "Holofote piscando"],
+  ["station_alarm", "Alarme da HomeStation"],
+];
+
+function showSecurity() {
+  document.title = "Segurança";
+  view.replaceChildren(tpl("tpl-security"));
+  let info = null;
+  let tab = 1;
+  let rules = [];
+  const targets = new Set();
+  let busy = false;
+  const camName = (slug) => (data.cameras.find((c) => c.slug === slug) || { name: slug }).name;
+
+  async function post(slug, body) {
+    return api(`/api/security/${encodeURIComponent(slug)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  }
+  function replace(cam) {
+    const i = info.cameras.findIndex((c) => c.slug === cam.slug);
+    if (i >= 0) info.cameras[i] = cam;
+    const d = data.cameras.find((c) => c.slug === cam.slug);
+    if (d) d.security = { mode: cam.mode, rules: cam.rules };
+  }
+  async function run(label, jobs) {
+    if (busy) return;
+    busy = true;
+    view.querySelector(".security").classList.add("busy");
+    const failed = [];
+    for (const [slug, body] of jobs) {
+      try { replace(await post(slug, body)); }
+      catch (err) { failed.push(`${camName(slug)}: ${err.message}`); }
     }
-    renderSchedule();
-  } catch { /* the next poll will update it */ }
+    busy = false;
+    view.querySelector(".security")?.classList.remove("busy");
+    if (failed.length) toast(failed.join(". "), { bad: true });
+    else toast(label);
+    render();
+  }
+
+  function modeChoice(current, onPick, label) {
+    const box = el("div", "choice");
+    box.setAttribute("role", "radiogroup");
+    box.setAttribute("aria-label", label);
+    for (const m of [0, 1, 2, 3]) {
+      const b = el("button", "", MODE_NAMES[m]);
+      b.type = "button";
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(current === m));
+      b.onclick = () => onPick(m);
+      box.append(b);
+    }
+    return box;
+  }
+  function pickMode(slugs, m) {
+    const ready = slugs.filter((s) => m !== 3 || info.cameras.find((c) => c.slug === s)?.has_schedule);
+    if (!ready.length) { toast("Salve os horários primeiro, logo abaixo.", { bad: true }); return; }
+    run(`Modo ${MODE_NAMES[m]}`, ready.map((s) => [s, { mode: m }]));
+  }
+
+  function render() {
+    if (!info) return;
+    const cams = info.cameras;
+    const errors = cams.filter((c) => c.error);
+    $("#sec-hint").textContent = errors.length
+      ? `Não deu para ler os modos da nuvem: ${errors[0].error}.`
+      : "Como na aba Segurança do app Baseus: o que muda aqui aparece lá também. Cada mudança acorda a câmera uma vez.";
+    const modes = new Set(cams.map((c) => c.mode));
+    const all = modes.size === 1 ? [...modes][0] : null;
+    $("#sec-all").replaceWith(Object.assign(modeChoice(all, (m) => pickMode(cams.map((c) => c.slug), m), "Modo de todas as câmeras"), { id: "sec-all" }));
+    $("#sec-cams").replaceChildren(...cams.map((c) => {
+      const row = el("div", "sec-row");
+      row.append(el("span", "label", camName(c.slug)), modeChoice(c.mode, (m) => pickMode([c.slug], m), `Modo da ${camName(c.slug)}`));
+      return row;
+    }));
+
+    // what each mode does
+    const tabs = $("#sec-tab");
+    tabs.replaceChildren(...[0, 1].map((m) => {
+      const b = el("button", "", MODE_NAMES[m]);
+      b.type = "button";
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(tab === m));
+      b.onclick = () => { tab = m; render(); };
+      return b;
+    }));
+    const opts = SEC_OPTIONS.filter(([k]) => k !== "station_alarm" || info.station_alarm);
+    $("#sec-options").replaceChildren(...cams.filter((c) => c.loaded).map((c) => {
+      const box = el("div", "sec-cam");
+      box.append(el("b", null, camName(c.slug)));
+      const now = c.modes[String(tab)] || {};
+      for (const [key, label] of opts) {
+        const row = el("div", "row");
+        const lbl = el("span", "label", label);
+        lbl.id = `sec-${c.slug}-${key}`;
+        const sw = el("button", "switch");
+        sw.type = "button";
+        sw.setAttribute("role", "switch");
+        sw.setAttribute("aria-checked", String(!!now[key]));
+        sw.setAttribute("aria-labelledby", lbl.id);
+        sw.onclick = () => {
+          const next = { ...now, [key]: !now[key] };
+          if (key === "siren" && next.siren && !confirm(`Ligar a sirene no modo ${MODE_NAMES[tab]}? A ${camName(c.slug)} vai tocar a sirene a cada movimento nesse modo.`)) return;
+          run(`${MODE_NAMES[tab]} da ${camName(c.slug)} salvo`, [[c.slug, { mode: tab, options: next }]]);
+        };
+        row.append(lbl, sw);
+        box.append(row);
+      }
+      return box;
+    }));
+
+    // schedule editor
+    const list = $("#sec-rules");
+    if (!rules.length) list.replaceChildren(el("p", "empty", "Nenhum horário. Adicione um para usar o modo Agendado."));
+    else list.replaceChildren(...rules.map((r, i) => ruleRow(r, i)));
+    $("#sec-targets").replaceChildren(...cams.map((c) => {
+      const b = el("button", "pick", camName(c.slug));
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(targets.has(c.slug)));
+      b.onclick = () => { targets.has(c.slug) ? targets.delete(c.slug) : targets.add(c.slug); render(); };
+      return b;
+    }));
+  }
+
+  function ruleRow(r, i) {
+    const row = el("div", "sec-rule");
+    const days = el("div", "sec-days");
+    days.setAttribute("role", "group");
+    days.setAttribute("aria-label", "Dias");
+    WEEKDAYS_LETTER.forEach((letter, d) => {
+      const b = el("button", "pick", letter);
+      b.type = "button";
+      b.title = WEEKDAYS[d];
+      b.setAttribute("aria-label", WEEKDAYS[d]);
+      b.setAttribute("aria-pressed", String(r.days.includes(d)));
+      b.onclick = () => { r.days = r.days.includes(d) ? r.days.filter((x) => x !== d) : [...r.days, d]; render(); };
+      days.append(b);
+    });
+    const line = el("div", "sched-line");
+    const start = el("input"); start.type = "time"; start.value = r.start; start.setAttribute("aria-label", "Início");
+    const end = el("input"); end.type = "time"; end.value = r.end; end.setAttribute("aria-label", "Fim");
+    start.onchange = () => { r.start = start.value; };
+    end.onchange = () => { r.end = end.value; };
+    const mode = el("select");
+    mode.setAttribute("aria-label", "Modo nesse horário");
+    for (const m of [1, 0]) {
+      const o = el("option", null, MODE_NAMES[m]);
+      o.value = m;
+      o.selected = r.mode === m;
+      mode.append(o);
+    }
+    mode.onchange = () => { r.mode = +mode.value; };
+    const del = el("button", "ghost small", "Remover");
+    del.type = "button";
+    del.onclick = () => { rules.splice(i, 1); render(); };
+    line.append(el("span", null, "Das"), start, el("span", null, "às"), end, mode, del);
+    row.append(days, line);
+    return row;
+  }
+
+  $("#sec-add").onclick = () => { rules.push({ days: [0, 1, 2, 3, 4, 5, 6], start: "22:00", end: "06:00", mode: 1 }); render(); };
+  $("#sec-save").onclick = () => {
+    if (!targets.size) { toast("Escolha em quais câmeras aplicar.", { bad: true }); return; }
+    if (!rules.length) { toast("Adicione pelo menos um horário.", { bad: true }); return; }
+    const body = { rules: rules.map((r) => ({ ...r })) };
+    run("Horários salvos e ativados", [...targets].map((s) => [s, body]));
+  };
+
+  (async () => {
+    try {
+      info = await api("/api/security?fresh=1");
+    } catch (err) {
+      $("#sec-hint").textContent = `Não deu para ler os modos: ${err.message}.`;
+      return;
+    }
+    const first = info.cameras.find((c) => c.rules.length) || info.cameras[0];
+    rules = first ? first.rules.map((r) => ({ ...r, days: [...r.days] })) : [];
+    for (const c of info.cameras) targets.add(c.slug);
+    render();
+  })();
 }
 
 function renderHome() {
@@ -3252,7 +3378,7 @@ function showLive(slug, lens) {
 /* ---------- controls ---------- */
 
 const LABELS = {
-  security_mode: { label: "Modo de segurança", options: { home: "Em casa", away: "Fora de casa", disarmed: "Desarmado" } },
+  security_mode: { label: "Modo de segurança", options: { home: "Em casa", away: "Fora de casa", disarmed: "Desarmado" }, scheduled: "Agendado" },
   camera_on: { label: "Câmera ligada", note: "Desligada, ela não grava nem detecta movimento.", confirmOff: "Desligar a câmera? Ela para de gravar e de detectar movimento." },
   motion_detection: { label: "Detectar movimento" },
   motion_sensitivity: { label: "Sensibilidade do sensor" },
@@ -3264,6 +3390,7 @@ const LABELS = {
   retrigger: { label: "Intervalo entre gravações", unit: " s", note: "Espera antes de começar outra gravação depois que uma termina." },
   end_clip: { label: "Parar quando o movimento acabar", note: "Encerra a gravação antes da duração máxima se não houver mais movimento." },
   record_audio: { label: "Microfone nas gravações", note: "Não muda o som ao vivo deste app." },
+  power_saving: { label: "Economia de energia reforçada", note: "Aumenta o intervalo entre detecções para gastar menos bateria, como no app oficial." },
   night_vision: { label: "Visão noturna", options: { b_w_night_vision: "Preto e branco", spotlight_night_vision: "Colorida com holofote", turn_off: "Desligada" } },
   video_logo: { label: "Data e hora na imagem" },
   status_led: { label: "Luz de status" },
@@ -3276,7 +3403,7 @@ const LABELS = {
 const SETTING_GROUPS = [
   { title: "Proteção", keys: ["security_mode", "camera_on"] },
   { title: "Detecção", keys: ["motion_detection", "detection_type", "vehicle_detection", "motion_sensitivity", "zones"] },
-  { title: "Gravação e bateria", keys: ["power_mode", "clip_length", "retrigger", "end_clip", "record_audio"] },
+  { title: "Gravação e bateria", keys: ["power_mode", "clip_length", "retrigger", "end_clip", "power_saving", "record_audio"] },
   { title: "Painel solar", keys: ["solar_follow", "solar_manual"] },
   { title: "Imagem e som", keys: ["privacy", "night_vision", "video_logo", "status_led", "speaker_volume", "prompt_volume"] },
   { title: "Celular", keys: ["notification_mode"] },
@@ -3406,6 +3533,16 @@ function settingRow(key, spec, value, apply, note) {
     n.textContent = note ?? meta.note;
     row.append(n);
   }
+  return row;
+}
+
+/* The mode follows the app's schedule: show it, without the choices, since
+   picking Em casa, Fora de casa or Desarmado here would end that schedule. */
+function scheduledModeRow(cam) {
+  const row = el("div", "row");
+  row.append(el("span", "label", LABELS.security_mode.label), el("output", null, LABELS.security_mode.scheduled));
+  const note = el("span", "note", "Segue os horários da página Segurança (os mesmos da aba Segurança do app Baseus). Para mudar ou sair do agendamento, use a página Segurança.");
+  row.append(note);
   return row;
 }
 
@@ -3676,6 +3813,7 @@ function renderPanel(slug) {
       const note = key === "power_mode" ? powerNote(c) : key === "solar_follow" ? solarNote(c) : undefined;
       rows.push(AREAS[key] ? areaRow(cam, key)
         : key === "solar_manual" ? solarRow(cam)
+        : key === "security_mode" && cam.security?.mode === 3 ? scheduledModeRow(cam)
         : settingRow(key, specs[key], c[key], (v, row) => setControl(slug, key, v, row), note));
     }
   }

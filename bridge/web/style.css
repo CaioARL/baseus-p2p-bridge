@@ -298,17 +298,27 @@ h2 { margin: 0 0 0.75rem; font-size: var(--step-1); font-weight: 600; }
 .schedule > .hint { margin: -0.2rem 0 0.9rem; max-width: 62ch; }
 .sched-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.75rem; }
 .sched-row { display: grid; gap: 0.6rem; align-content: start; padding: 0.9rem 1rem; border-radius: var(--radius); background: var(--fill); }
-.sched-row.busy { opacity: 0.6; pointer-events: none; }
-.sched-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.sched-form { display: grid; gap: 0.45rem; }
-.sched-row.off .sched-form { opacity: 0.55; }
-.sched-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: var(--step--1); color: var(--muted); }
-.sched-line input, .sched-line select {
-  font: inherit; color: var(--ink); background: var(--card);
-  border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem 0.45rem;
-}
+.sched-row.off { opacity: 0.7; }
+.sched-days { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.9rem; margin: 0; font-size: var(--step--1); }
+.sched-days dt { color: var(--muted); }
+.sched-days dd { margin: 0; font-variant-numeric: tabular-nums; }
 .sched-row .note { margin: 0; font-size: var(--step--1); color: var(--muted); }
-.sched-row .primary { justify-self: start; }
+.security { display: grid; gap: 1rem; max-width: 52rem; padding: 0.5rem var(--pad) var(--pad); }
+.security h2 { margin: 0; font-size: var(--step-1); }
+.security > .hint { margin: 0; }
+.security.busy { opacity: 0.6; pointer-events: none; }
+.sec-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.35rem 0; }
+.sec-row > .label { font-weight: 500; }
+#sec-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.75rem; }
+.sec-cam { display: grid; gap: 0.15rem; padding: 0.8rem 1rem; border-radius: var(--radius); background: var(--fill); }
+.sec-cam .row { padding: 0.35rem 0; }
+.sec-rule { display: grid; gap: 0.5rem; padding: 0.8rem 1rem; border-radius: var(--radius); background: var(--fill); margin-bottom: 0.5rem; }
+.sec-days { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.sec-days .pick { min-width: 2.3rem; justify-content: center; }
+.sec-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.sched-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: var(--step--1); color: var(--muted); }
+.sched-line input, .sched-line select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem 0.45rem; }
+.sched-line .ghost { margin-left: auto; }
 .recent, .players { background: var(--card); border-radius: var(--radius-lg); padding: 1.1rem 1.25rem 1.25rem; }
 
 .event-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }

@@ -118,7 +118,9 @@ embaixo (Início, Eventos, Rostos, Gráficos). O ao vivo fica sempre escuro.
 - **Sirene:** segure o botão por 1 segundo para tocar (evita toque sem querer).
   Toque de novo para desligar.
 - **Configurações da câmera**, em grupos:
-  - *Proteção:* modo de segurança (em casa, fora, desarmado) e câmera ligada.
+  - *Proteção:* modo de segurança (em casa, fora, desarmado; no modo
+    agendado, aparece "Agendado", e os horários ficam na página *Segurança*)
+    e câmera ligada.
   - *Detecção:* detectar movimento, tipo de detecção (qualquer movimento ou
     só pessoas), reconhecer veículos, sensibilidade do sensor e zonas de
     detecção.
@@ -127,7 +129,8 @@ embaixo (Início, Eventos, Rostos, Gráficos). O ao vivo fica sempre escuro.
     **Personalizado**, que mostra a duração máxima de cada gravação (10 a
     120 s), o intervalo entre gravações (0 a 60 s) e parar quando o movimento
     acabar. Mudar um desses três também escolhe *Personalizado*. Por último,
-    o microfone nas gravações.
+    a economia de energia reforçada (aumenta o intervalo entre detecções, como
+    no app oficial) e o microfone nas gravações.
   - *Painel solar* (só nas câmeras com painel que gira, como o S1 Pro):
     **Seguir o sol** liga o giro automático, que muda o ângulo de tempos em
     tempos (até 2 horas entre um ajuste e outro) para gastar menos bateria.
@@ -306,12 +309,22 @@ Exemplo com duas câmeras chamadas *Entrada* e *Corredor* no app Baseus:
   de outras), e 15 segundos depois que a janela é minimizada ou a aba fica
   escondida. Um toque em **Continuar ao vivo** volta. Gravando ou falando pela
   câmera, não pausa.
-- **Horário da detecção:** no início, em *Horário da detecção*, escolha para
-  cada câmera um horário (por exemplo das 18:00 às 07:00) e a sensibilidade
-  dentro e fora dele, ou *Desligada* fora dele, para gravar à noite e poupar
-  bateria de dia. Quem troca é este PC, na hora marcada: se ele estiver
-  desligado nessa hora, a troca acontece quando ele voltar. Cada troca acorda
-  a câmera uma vez. Um ajuste feito à mão vale até a próxima troca.
+- **Segurança:** a página *Segurança* faz o mesmo que a aba Segurança do app
+  Baseus, e o que muda num aparece no outro:
+  - *Modo agora:* Em casa, Fora de casa, Desarmado ou Agendado, para todas as
+    câmeras de uma vez ou para cada uma.
+  - *O que cada modo faz:* quando há movimento, em casa e fora: notificação
+    no celular, sirene da câmera, holofote piscando e alarme da HomeStation.
+    A gravação fica sempre ligada; desarmada, a câmera não faz nada.
+  - *Horários:* para gravar só quando precisa (por exemplo à noite) e poupar
+    bateria no resto do tempo. Cada horário tem dias, início, fim (pode passar
+    da meia-noite) e o modo; fora deles a câmera fica desarmada. *Salvar e
+    ativar horários* grava nas câmeras escolhidas e liga o modo Agendado.
+    Quem segue é a HomeStation, mesmo com o PC desligado. O início mostra os
+    horários de cada câmera.
+
+  Cada mudança acorda a câmera uma vez. Os modos personalizados que o app
+  permite criar ainda não aparecem aqui.
 - **Nome dos links:** o nome de cada link vem do nome da câmera no app Baseus.
   Se você renomear a câmera no app, reinicie o sistema.
 

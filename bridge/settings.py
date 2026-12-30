@@ -26,6 +26,9 @@ with jadx), for the SC0441's model code S0SU00 ("S1 Pro"):
   angle and direction 0, and turns the panel with mode 1, angle 5 (15 on the
   X1 Pro) and direction 1 = left, 2 = right. Calibrating is an AppAction,
   ``SolarPanelCalibration`` ``{"action": 0}``.
+* ``SmartPirsilence`` is the app's "Power saving enhancement" (Recording and
+  battery screen): 1 lengthens the time between detections to save battery.
+  The app sends it alone, as 0 or 1.
 * The app's "patrol mode" (``ScheduledCruise`` / ``TimedCruise``) belongs to
   pan-tilt cameras; the SC0441 reports neither, so it is left out.
 
@@ -127,6 +130,7 @@ CAMERA_SETTINGS: tuple[ControlSpec, ...] = (
               options=("battery", "surveillance", "custom"),
               option_values=(POWER_BATTERY, POWER_SURVEILLANCE, POWER_CUSTOM)),
     ControlSpec("record_audio", "camera", "switch", ("mic_status",)),
+    ControlSpec("power_saving", "camera", "switch", ("SmartPirsilence",)),
     ControlSpec("video_logo", "camera", "switch", ("osd_logo",)),
     ControlSpec("prompt_volume", "camera", "number", ("prompt_vol",), min=0, max=100),
     CustomRecording("clip_length", "camera", "number", ("workMode", "clip_length"), min=10, max=120, step=5),

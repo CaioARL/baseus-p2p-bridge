@@ -11,8 +11,11 @@
     POST /api/cameras/{slug}/solar           {"action": "left"|"right"|"calibrate"}: move the solar panel
     PUT  /api/cameras/{slug}/zones           {"zones": [{x1, y1, x2, y2}]} detection zones
     PUT  /api/cameras/{slug}/privacy         {"zones": [{x1, y1, x2, y2}]} privacy areas (black)
-    PUT  /api/cameras/{slug}/schedule        {"on", "start", "end", "inside", "outside"}: motion
-                                             detection by time of day (bridge/schedule.py)
+    GET  /api/security                       every camera's security mode, what each mode does and
+                                             the schedule (bridge/security.py; the list is in the cloud)
+    POST /api/security/{slug}                {"mode"} make a mode the active one; {"mode", "options"}
+                                             change what a mode does; {"rules"} save the schedule and
+                                             turn it on
     GET  /api/cameras/{slug}/thumb.jpg?lens= last frame the app showed of a lens (PUT to store one)
     GET  /api/recordings?slug=&before=&limit=&type=&person= videos on the HomeStation's disk (cloud
                                              list); type: person, vehicle or motion; person: the
@@ -82,7 +85,7 @@ from . import account as A
 from . import common as C
 from . import faces as FA
 from . import recordings as R
-from . import schedule as SC
+from . import security as SE
 from . import settings as S
 from . import stats as ST
 from . import talk as T
@@ -108,8 +111,6 @@ MAX_THUMB = 2 * 1024 * 1024
 WHEP_UPSTREAM = f"http://127.0.0.1:{C.WEBRTC_PORT}"
 TELEMETRY_KEYS = ("battery", "wifi_signal", "charge_state", "temperature", "electricity")
 REFRESH_EVERY = 5 * 60
-SCHEDULE_EVERY = 30.0   # how often the detection schedule is looked at
-SCHEDULE_RETRY = 300.0  # after a camera did not take it, try again this much later
 LIVE_FRESH = 30 * 60   # a HomeStation push beats the cloud list for this long
 USE_DAYS = 7          # days of battery use (from the cloud) behind the average
 HIGH_USE = 10         # the official app warns when a camera used more than this in a day
@@ -167,7 +168,7 @@ class App:
         self.battery_log = ST.BatteryLog(C.DATA_DIR / "battery.json")
         self.charge_log = ST.ChargeLog(C.DATA_DIR / "charge.json")
         self.power_log = ST.PowerLog(C.DATA_DIR / "power.json")
-        self.schedule = SC.Schedule(C.DATA_DIR / "schedule.json")
+        self.scene_lists: dict[str, tuple[float, list]] = {}  # slug -> (when, the cloud's mode list)
         self.battery_use: dict[str, dict[str, int]] = {}   # "2026-12-24" -> {slug: percent}
         self.battery_use_error: str | None = None
         self.unsupported: set[tuple[str, str]] = set()     # (slug, control) the camera refused
@@ -205,7 +206,6 @@ class App:
         self.battery_log.load()
         self.charge_log.load()
         self.power_log.load()
-        self.schedule.load()
         self.faces.load()
         self.face_wake = asyncio.Event()
         self.stats_lock = asyncio.Lock()
@@ -230,7 +230,8 @@ class App:
         r.add_post("/api/cameras/{slug}/solar", self.solar_action)
         r.add_put("/api/cameras/{slug}/zones", self.set_zones)
         r.add_put("/api/cameras/{slug}/privacy", self.set_privacy)
-        r.add_put("/api/cameras/{slug}/schedule", self.set_schedule)
+        r.add_get("/api/security", self.security_json)
+        r.add_post("/api/security/{slug}", self.set_security)
         r.add_get("/api/cameras/{slug}/talk", self.talk)
         r.add_get("/api/stats", self.stats)
         r.add_get("/api/faces", self.faces_json)
@@ -272,7 +273,6 @@ class App:
         asyncio.get_running_loop().create_task(self._refresh_loop())
         asyncio.get_running_loop().create_task(self._collect_events())
         asyncio.get_running_loop().create_task(self._face_loop())
-        asyncio.get_running_loop().create_task(self._schedule_loop())
         log.info("app em http://<IP-do-PC>:%d/%s", C.APP_PORT,
                  " (com usuario/senha)" if self.auth else "")
         return runner
@@ -618,7 +618,6 @@ class App:
     # --- cameras ---
     async def cameras_json(self, request: web.Request) -> web.Response:
         out = []
-        now = datetime.now(self._tz())
         for slug, rec in self.records.items():
             cam = self.cameras.get(slug)
             state = {**(cam.info or {}), **self.control.device_state(cam)} if cam else {}
@@ -634,7 +633,8 @@ class App:
                 "controls": self._controls(cam) if cam else {},
                 "zones": state.get("activity_zone_list") or [],
                 "privacy": state.get("Privacy_Area") or [],
-                "schedule": self.schedule.json(slug, now),
+                "security": {"mode": (state.get("scene_mode") or {}).get("mode"),
+                             "rules": SE.rules((state.get("scene_mode") or {}).get("plan") or [])},
                 "events": list(reversed(recent)),  # oldest first, like before
                 "has_thumb": bool(thumb_at),
                 "thumb_at": thumb_at,  # changes when a new thumbnail is saved
@@ -650,61 +650,85 @@ class App:
             "https_port": self.https_port,
         })
 
-    # --- detection schedule ---
-    async def set_schedule(self, request: web.Request) -> web.Response:
+    # --- security modes and schedule (the official app's Security tab) ---
+    async def _scene_list(self, cam, fresh: bool = False) -> list[dict]:
+        cached = self.scene_lists.get(cam.slug)
+        if cached and not fresh and time.monotonic() - cached[0] < 60:
+            return cached[1]
+        lst = await asyncio.to_thread(SE.fetch_list, self.cloud, cam.camera_sn, cam.product_id)
+        self.scene_lists[cam.slug] = (time.monotonic(), lst)
+        return lst
+
+    def _security_view(self, cam, lst, error=None) -> dict:
+        state = self.control.device_state(cam)
+        return {"slug": cam.slug, **SE.view(state.get("scene_mode"), lst), "error": error}
+
+    async def security_json(self, request: web.Request) -> web.Response:
+        out = []
+        for slug in self.records:
+            cam = self.cameras.get(slug)
+            if cam is None:
+                continue
+            try:
+                lst, error = await self._scene_list(cam, fresh=request.query.get("fresh") == "1"), None
+            except SE.SecurityError as err:
+                lst, error = None, str(err)
+            out.append(self._security_view(cam, lst, error))
+        return web.json_response({"cameras": out, "station_alarm": self.station is not None})
+
+    async def _send_scene(self, cam, message: dict) -> None:
+        async with self.control._lock:
+            reply = await self.control._request(cam, message)
+        if reply.get("result", True) is False:
+            raise ControlNotApplied(f"a câmera recusou o modo (código {reply.get('code')})")
+        state = self.control._device_state.setdefault(cam.camera_sn, {})
+        state["scene_mode"] = (reply.get("payload") or {}).get("scene_mode") or message["scene_mode"]
+
+    async def set_security(self, request: web.Request) -> web.Response:
         cam = self._camera(request)
+        body = await self._json_body(request)
         try:
-            rule = SC.clean(await self._json_body(request))
-        except ValueError as err:
+            lst = await self._scene_list(cam, fresh=True)
+            active = (self.control.device_state(cam).get("scene_mode") or {}).get("mode")
+            if "rules" in body:
+                statuses = {e["mode"]: e["status"] for e in lst}
+                plan = SE.plan_from_rules(body["rules"], statuses)
+                lst = SE.merged(lst, SE.SCHEDULED, 0, plan)
+                await self._send_scene(cam, SE.device_message(lst, SE.SCHEDULED))
+                await asyncio.to_thread(SE.save_list, self.cloud, cam.camera_sn, cam.product_id, lst)
+                log.info("seguranca: %s com horarios (%d dias)", cam.slug, len(plan))
+            elif "options" in body:
+                mode = int(body.get("mode", -1))
+                if mode not in (SE.HOME, SE.AWAY):
+                    raise ValueError("só Em casa e Fora de casa têm opções")
+                status = SE.status_of(body["options"] or {})
+                lst = SE.merged(lst, mode, status)
+                sched = next((e for e in lst if e["mode"] == SE.SCHEDULED), None)
+                if sched:  # the schedule's slots carry each mode's options too
+                    for day in sched["plan"]:
+                        for t in day["t"]:
+                            if t["m"] == mode:
+                                t["c"] = status
+                if active == mode or (active == SE.SCHEDULED and sched):
+                    await self._send_scene(cam, SE.device_message(lst, active))
+                await asyncio.to_thread(SE.save_list, self.cloud, cam.camera_sn, cam.product_id, lst)
+                log.info("seguranca: %s, opcoes do modo %d = %d", cam.slug, mode, status)
+            else:
+                mode = int(body.get("mode", -1))
+                if mode not in (SE.HOME, SE.AWAY, SE.DISARMED, SE.SCHEDULED):
+                    raise ValueError("modo desconhecido")
+                await self._send_scene(cam, SE.device_message(lst, mode))
+                log.info("seguranca: %s no modo %d", cam.slug, mode)
+        except (ValueError, TypeError) as err:
             return web.json_response({"error": str(err)}, status=400)
-        self.schedule.set(cam.slug, rule)
-        log.info("agendamento de %s: %s", cam.slug,
-                 f"{rule['start']}-{rule['end']} {rule['inside']}/{rule['outside']}" if rule["on"] else "desligado")
-        if rule["on"]:
-            asyncio.get_running_loop().create_task(self._schedule_pass())
-        return web.json_response({"schedule": self.schedule.json(cam.slug, datetime.now(self._tz()))})
-
-    async def _schedule_loop(self) -> None:
-        await asyncio.sleep(30)  # the MQTT link comes up after start
-        while True:
-            try:
-                await self._schedule_pass()
-            except Exception:  # noqa: BLE001 - keep the schedule running
-                log.exception("agendamento: falha inesperada")
-            await asyncio.sleep(SCHEDULE_EVERY)
-
-    async def _schedule_pass(self) -> None:
-        now = datetime.now(self._tz())
-        for slug, cam in list(self.cameras.items()):
-            rule = self.schedule.rule(slug)
-            if not rule["on"]:
-                continue
-            ph = SC.phase(rule, now)
-            if (self.schedule.applied.get(slug) or {}).get("phase") == ph:
-                continue
-            last = self.schedule.tried.get(slug)
-            if last is not None and time.monotonic() - last < SCHEDULE_RETRY:
-                continue
-            self.schedule.tried[slug] = time.monotonic()
-            want = rule[ph]
-            try:
-                await self._apply_detection(cam, want)
-            except Exception as err:  # noqa: BLE001 - a sleeping or offline camera: try later
-                self.schedule.errors[slug] = f"a câmera não respondeu ({type(err).__name__})"
-                log.warning("agendamento: %s nao aplicou: %s: %s", slug, type(err).__name__, err)
-                continue
-            self.schedule.mark(slug, ph)
-            log.info("agendamento: %s %s (%s)", slug,
-                     f"deteccao ligada, sensibilidade {want}" if want else "deteccao desligada",
-                     "dentro do horario" if ph == "inside" else "fora do horario")
-
-    async def _apply_detection(self, cam, want: int) -> None:
-        """Motion detection off (0) or on at this sensitivity. Always sent: the
-        state seeded from the cloud can be stale (it said "off" while the
-        camera was recording), and this runs only at a change of window."""
-        if want:
-            await self.control.set(cam, spec_for("motion_sensitivity"), want)
-        await self.control.set(cam, spec_for("motion_detection"), bool(want))
+        except SE.SecurityError as err:
+            return web.json_response({"error": str(err)}, status=409)
+        except ControlUnavailable as err:
+            return web.json_response({"error": f"sem conexao com a nuvem Baseus: {err}"}, status=503)
+        except ControlNotApplied as err:
+            return web.json_response({"error": str(err)}, status=409)
+        self.scene_lists[cam.slug] = (time.monotonic(), lst)
+        return web.json_response(self._security_view(cam, lst))
 
     def _controls(self, cam) -> dict:
         out = {**self.control.controls(cam),
