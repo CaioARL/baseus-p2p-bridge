@@ -294,6 +294,21 @@ h2 { margin: 0 0 0.75rem; font-size: var(--step-1); font-weight: 600; }
   .tile-lenses a { padding: 0.35rem 0.55rem; }
   .tile-lenses a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
+.schedule { background: var(--card); border-radius: var(--radius-lg); padding: 1.1rem 1.25rem 1.25rem; }
+.schedule > .hint { margin: -0.2rem 0 0.9rem; max-width: 62ch; }
+.sched-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.75rem; }
+.sched-row { display: grid; gap: 0.6rem; align-content: start; padding: 0.9rem 1rem; border-radius: var(--radius); background: var(--fill); }
+.sched-row.busy { opacity: 0.6; pointer-events: none; }
+.sched-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.sched-form { display: grid; gap: 0.45rem; }
+.sched-row.off .sched-form { opacity: 0.55; }
+.sched-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: var(--step--1); color: var(--muted); }
+.sched-line input, .sched-line select {
+  font: inherit; color: var(--ink); background: var(--card);
+  border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem 0.45rem;
+}
+.sched-row .note { margin: 0; font-size: var(--step--1); color: var(--muted); }
+.sched-row .primary { justify-self: start; }
 .recent, .players { background: var(--card); border-radius: var(--radius-lg); padding: 1.1rem 1.25rem 1.25rem; }
 
 .event-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }

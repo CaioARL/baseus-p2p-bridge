@@ -2203,6 +2203,109 @@ function showHome() {
   return { leave() {}, refresh: renderHome };
 }
 
+/* ---------- detection schedule ---------- */
+
+const SENS_LEVELS = [30, 40, 50, 60, 70, 80, 90, 100];
+
+function sensSelect(value, withOff) {
+  const s = el("select");
+  const opts = (withOff ? [0] : []).concat(SENS_LEVELS);
+  if (!opts.includes(value)) opts.push(value);
+  for (const v of opts.sort((a, b) => a - b)) {
+    const o = el("option", null, v === 0 ? "Desligada" : `Sensibilidade ${v}`);
+    o.value = v;
+    o.selected = v === value;
+    s.append(o);
+  }
+  return s;
+}
+
+function schedStatus(sc) {
+  if (!sc.on) return "Desligado: a detecção fica como está nos ajustes da câmera.";
+  const want = sc[sc.phase];
+  const now = want ? `detecção ligada, sensibilidade ${want}` : "detecção desligada";
+  const where = sc.phase === "inside" ? "Dentro do horário" : "Fora do horário";
+  if (sc.error) return `${where}. Ainda não aplicado: ${sc.error}. O PC tenta de novo em alguns minutos.`;
+  return `${where}: ${now}${sc.applied ? "" : " (aplicando…)"}. Muda às ${sc.next}.`;
+}
+
+function renderSchedule() {
+  const list = $("#sched-list");
+  if (!list) return;
+  const keep = new Map([...list.children].map((r) => [r.dataset.slug, r]));
+  list.replaceChildren(...data.cameras.map((cam) => {
+    const old = keep.get(cam.slug);
+    const sc = cam.schedule || { on: false, start: "18:00", end: "07:00", inside: 70, outside: 0 };
+    if (old && (old.dataset.dirty || old.contains(document.activeElement))) return old;
+    const row = el("div", "sched-row");
+    row.dataset.slug = cam.slug;
+    const head = el("div", "sched-head");
+    const name = el("b", null, cam.name);
+    const sw = el("button", "switch");
+    sw.type = "button";
+    sw.setAttribute("role", "switch");
+    sw.setAttribute("aria-checked", String(!!sc.on));
+    sw.setAttribute("aria-label", `Usar horário na ${cam.name}`);
+    head.append(name, sw);
+
+    const form = el("div", "sched-form");
+    const start = el("input"); start.type = "time"; start.value = sc.start; start.required = true;
+    const end = el("input"); end.type = "time"; end.value = sc.end; end.required = true;
+    start.setAttribute("aria-label", "Início"); end.setAttribute("aria-label", "Fim");
+    const inside = sensSelect(sc.inside, false);
+    const outside = sensSelect(sc.outside, true);
+    inside.setAttribute("aria-label", "Dentro do horário"); outside.setAttribute("aria-label", "Fora do horário");
+    const l1 = el("div", "sched-line"); l1.append(el("span", null, "Das"), start, el("span", null, "às"), end, inside);
+    const l2 = el("div", "sched-line"); l2.append(el("span", null, "No resto do dia"), outside);
+    const save = el("button", "primary small", "Salvar horário");
+    save.type = "button";
+    save.hidden = true;
+    form.append(l1, l2);
+    const status = el("p", "note", schedStatus(sc));
+    row.append(head, form, status, save);
+    row.classList.toggle("off", !sc.on);
+
+    const dirty = () => { row.dataset.dirty = "1"; save.hidden = false; };
+    for (const i of [start, end, inside, outside]) i.addEventListener("input", dirty);
+    sw.onclick = () => {
+      const on = sw.getAttribute("aria-checked") !== "true";
+      sw.setAttribute("aria-checked", String(on));
+      row.classList.toggle("off", !on);
+      submit();
+    };
+    save.onclick = submit;
+    async function submit() {
+      const body = { on: sw.getAttribute("aria-checked") === "true", start: start.value, end: end.value,
+                     inside: +inside.value, outside: +outside.value };
+      row.classList.add("busy");
+      try {
+        const r = await api(`/api/cameras/${encodeURIComponent(cam.slug)}/schedule`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        cam.schedule = r.schedule;
+        delete row.dataset.dirty;
+        toast(body.on ? `Horário da ${cam.name} salvo` : `Horário da ${cam.name} desligado`);
+        renderSchedule();
+        setTimeout(refreshSchedule, 4000);
+      } catch (err) {
+        toast(err.message || "Não foi possível salvar", { bad: true });
+        row.classList.remove("busy");
+      }
+    }
+    return row;
+  }));
+}
+
+async function refreshSchedule() {
+  try {
+    const fresh = await api("/api/cameras");
+    for (const c of fresh.cameras) {
+      const cam = data.cameras.find((x) => x.slug === c.slug);
+      if (cam) cam.schedule = c.schedule;
+    }
+    renderSchedule();
+  } catch { /* the next poll will update it */ }
+}
+
 function renderHome() {
   const tiles = $("#tiles");
   if (!tiles) return;
@@ -2238,6 +2341,8 @@ function renderHome() {
     }));
     return tile;
   }));
+
+  renderSchedule();
 
   const recent = data.cameras
     .flatMap((cam) => (cam.events || []).map((ev) => ({ cam, ev })))

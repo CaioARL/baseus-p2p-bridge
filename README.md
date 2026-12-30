@@ -306,6 +306,12 @@ Exemplo com duas câmeras chamadas *Entrada* e *Corredor* no app Baseus:
   de outras), e 15 segundos depois que a janela é minimizada ou a aba fica
   escondida. Um toque em **Continuar ao vivo** volta. Gravando ou falando pela
   câmera, não pausa.
+- **Horário da detecção:** no início, em *Horário da detecção*, escolha para
+  cada câmera um horário (por exemplo das 18:00 às 07:00) e a sensibilidade
+  dentro e fora dele, ou *Desligada* fora dele, para gravar à noite e poupar
+  bateria de dia. Quem troca é este PC, na hora marcada: se ele estiver
+  desligado nessa hora, a troca acontece quando ele voltar. Cada troca acorda
+  a câmera uma vez. Um ajuste feito à mão vale até a próxima troca.
 - **Nome dos links:** o nome de cada link vem do nome da câmera no app Baseus.
   Se você renomear a câmera no app, reinicie o sistema.
 
