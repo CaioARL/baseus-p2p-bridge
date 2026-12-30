@@ -2254,6 +2254,36 @@ const SEC_OPTIONS = [
   ["station_alarm", "Alarme da HomeStation"],
 ];
 
+/* Hour and minute pickers, always in 24 hours (the browser's time field
+   follows the system's language and can show AM/PM). */
+function timePicker(value, label, onChange) {
+  const [h0, m0] = String(value || "00:00").split(":").map(Number);
+  const box = el("span", "time24");
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", label);
+  const hour = el("select");
+  hour.setAttribute("aria-label", `${label}, hora`);
+  for (let h = 0; h < 24; h++) {
+    const o = el("option", null, String(h).padStart(2, "0"));
+    o.value = h;
+    o.selected = h === h0;
+    hour.append(o);
+  }
+  const minute = el("select");
+  minute.setAttribute("aria-label", `${label}, minutos`);
+  const mins = [...new Set([...Array.from({ length: 12 }, (_, i) => i * 5), 59, m0])].sort((x, y) => x - y);
+  for (const m of mins) {
+    const o = el("option", null, String(m).padStart(2, "0"));
+    o.value = m;
+    o.selected = m === m0;
+    minute.append(o);
+  }
+  const fire = () => onChange(`${String(hour.value).padStart(2, "0")}:${String(minute.value).padStart(2, "0")}`);
+  hour.onchange = minute.onchange = fire;
+  box.append(hour, el("span", null, ":"), minute);
+  return box;
+}
+
 function showSecurity() {
   document.title = "Segurança";
   view.replaceChildren(tpl("tpl-security"));
@@ -2389,10 +2419,8 @@ function showSecurity() {
       days.append(b);
     });
     const line = el("div", "sched-line");
-    const start = el("input"); start.type = "time"; start.value = r.start; start.setAttribute("aria-label", "Início");
-    const end = el("input"); end.type = "time"; end.value = r.end; end.setAttribute("aria-label", "Fim");
-    start.onchange = () => { r.start = start.value; };
-    end.onchange = () => { r.end = end.value; };
+    const start = timePicker(r.start, "Início", (v) => { r.start = v; });
+    const end = timePicker(r.end, "Fim", (v) => { r.end = v; });
     const mode = el("select");
     mode.setAttribute("aria-label", "Modo nesse horário");
     for (const m of [1, 0]) {
@@ -2410,7 +2438,7 @@ function showSecurity() {
     return row;
   }
 
-  $("#sec-add").onclick = () => { rules.push({ days: [0, 1, 2, 3, 4, 5, 6], start: "22:00", end: "06:00", mode: 1 }); render(); };
+  $("#sec-add").onclick = () => { rules.push({ days: [0, 1, 2, 3, 4, 5, 6], start: "22:00", end: "23:59", mode: 1 }); render(); };
   $("#sec-save").onclick = () => {
     if (!targets.size) { toast("Escolha em quais câmeras aplicar.", { bad: true }); return; }
     if (!rules.length) { toast("Adicione pelo menos um horário.", { bad: true }); return; }

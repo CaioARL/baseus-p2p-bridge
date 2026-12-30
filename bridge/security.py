@@ -46,7 +46,7 @@ def _int(v, default=0) -> int:
 
 
 def hhmm(minute: int) -> str:
-    minute = 0 if minute >= DAY_END else minute  # the day's end shows as midnight
+    minute = max(0, min(minute, DAY_END))  # the day's end is 23:59, as the app stores it
     return f"{minute // 60:02d}:{minute % 60:02d}"
 
 
@@ -98,31 +98,15 @@ def clean_list(scene_list) -> list[dict]:
 def rules(plan: list[dict]) -> list[dict]:
     """Slots as the editor shows them: {"days", "start", "end", "mode"}.
 
-    A slot running to the day's end is joined with the next day's slot that
-    starts at midnight, so a night reads as one stretch under the day it
-    starts; then days with the same stretch and mode are grouped."""
-    raw = {d["w"]: d["t"] for d in clean_plan(plan)}
-    joined: dict[tuple[int, int], int] = {}
-    taken: set[tuple[int, int]] = set()
-    for w in range(7):
-        nxt = (w + 1) % 7
-        for i, t in enumerate(raw.get(w, [])):
-            if t["e"] < DAY_END:
-                continue
-            for j, u in enumerate(raw.get(nxt, [])):
-                if u["s"] == 0 and (nxt, j) not in taken and u["m"] == t["m"]:
-                    taken.add((nxt, j))
-                    joined[(w, i)] = u["e"]
-                    break
+    Each day's slots are kept as the app stores and draws them (a night is a
+    slot to 23:59 and another from 00:00 the next day); days with the same
+    slot and mode are grouped."""
     groups: dict[tuple, list[int]] = {}
-    for w in range(7):
-        for i, t in enumerate(raw.get(w, [])):
-            if (w, i) in taken:
-                continue
-            key = (hhmm(t["s"]), hhmm(joined.get((w, i), t["e"])), t["m"])
-            groups.setdefault(key, []).append(w)
-    return [{"days": days, "start": s, "end": e, "mode": m}
-            for (s, e, m), days in sorted(groups.items(), key=lambda kv: (kv[1][0], kv[0][0]))]
+    for day in clean_plan(plan):
+        for t in day["t"]:
+            groups.setdefault((hhmm(t["s"]), hhmm(t["e"]), t["m"]), []).append(day["w"])
+    return [{"days": days, "start": st, "end": en, "mode": m}
+            for (st, en, m), days in sorted(groups.items(), key=lambda kv: (kv[0][0], kv[1][0]))]
 
 
 def plan_from_rules(items, statuses: dict[int, int]) -> list[dict]:
@@ -150,7 +134,7 @@ def plan_from_rules(items, statuses: dict[int, int]) -> list[dict]:
             raise ValueError("escolha os dias de cada horário")
         c = statuses.get(mode, DEFAULT_STATUS[mode])
         for d in chosen:
-            if e == 0 or s < e:   # same day (ending at midnight is the day's end)
+            if e == 0 or s < e:   # same day (00:00 as the end is the day's end, 23:59)
                 days.setdefault(d, []).append({"s": s, "e": DAY_END if e == 0 else e, "m": mode, "c": c})
             else:                 # across midnight
                 days.setdefault(d, []).append({"s": s, "e": DAY_END, "m": mode, "c": c})

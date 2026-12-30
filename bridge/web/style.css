@@ -319,6 +319,7 @@ h2 { margin: 0 0 0.75rem; font-size: var(--step-1); font-weight: 600; }
 .sched-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: var(--step--1); color: var(--muted); }
 .sched-line input, .sched-line select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem 0.45rem; }
 .sched-line .ghost { margin-left: auto; }
+.time24 { display: inline-flex; align-items: center; gap: 0.15rem; color: var(--ink); font-variant-numeric: tabular-nums; }
 .recent, .players { background: var(--card); border-radius: var(--radius-lg); padding: 1.1rem 1.25rem 1.25rem; }
 
 .event-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }
